@@ -1,5 +1,9 @@
 # AI Repo Rules Generator
 
+[![CI](https://github.com/jahau/ai-repo-rules-generator/actions/workflows/ci.yml/badge.svg)](https://github.com/jahau/ai-repo-rules-generator/actions/workflows/ci.yml)
+[![Release](https://img.shields.io/github/v/release/jahau/ai-repo-rules-generator)](https://github.com/jahau/ai-repo-rules-generator/releases)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+
 Give your coding assistant instructions grounded in your repository—without
 uploading code or replacing the rules your team already maintains.
 
