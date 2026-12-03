@@ -1,0 +1,29 @@
+ai-repo-rules conflict check (read-only; nothing was executed or written)
+Files read: .claude/settings.json, .claude/settings.local.json, .github/copilot-instructions.md, AGENTS.md, CLAUDE.md
+Not present: none
+
+Confirmed structured conflicts: 4
+  [allow-deny-conflict] The rule `WebFetch` is listed in allow and deny; the lists contradict each other.
+    .claude/settings.json:7  permissions.allow
+    .claude/settings.json:10  permissions.deny
+  [denied-check-command] The generated instructions list `pnpm run test` as a configured check, but the deny rule `Bash(pnpm run test:*)` blocks it.
+    .claude/settings.json:11  permissions.deny
+    .github/copilot-instructions.md:31
+    AGENTS.md:31
+    CLAUDE.md:31
+  [duplicate-rule-id] The rule `Bash(pnpm run lint)` is listed twice in `permissions.allow`.
+    .claude/settings.json:4  permissions.allow
+    .claude/settings.json:6  permissions.allow
+  [duplicate-rule-id] The key `permissions` is defined twice; JSON readers keep only the last value, so the first one is silently ignored.
+    .claude/settings.local.json:2
+    .claude/settings.local.json:5
+
+Possible conflicts (Markdown phrasing or overlapping rule patterns; review manually): 1
+  [shadowed-allow-rule] The allow rule `Bash(npm install)` is also matched by the deny rule `Bash(npm:*)`. Claude Code documents that deny rules take precedence, so the allow rule may have no effect.
+    .claude/settings.json:5  permissions.allow
+    .claude/settings.json:12  permissions.deny
+
+Not checked: 0
+
+Result: 4 confirmed, 1 possible, 0 not checked.
+Confirmed findings compare structured values only: generated sections and JSON permission rules. Possible findings are pattern matches (a few explicit phrasings in Markdown, or permission rules whose patterns overlap) and are not an understanding of the instructions. No result here shows that instructions are free of contradictions.

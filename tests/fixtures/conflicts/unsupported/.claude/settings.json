@@ -1,0 +1,4 @@
+{
+  // Team defaults; comments are valid in some editors but not in plain JSON.
+  "permissions": { "deny": ["Bash(rm:*)"] }
+}

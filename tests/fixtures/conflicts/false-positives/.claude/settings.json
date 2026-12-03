@@ -1,0 +1,6 @@
+{
+  "permissions": {
+    "allow": ["Bash(pnpm run test:*)", "Bash(pnpm run lint)"],
+    "deny": ["Bash(pnpm run test-e2e)", "Bash(pnpm run lint-fix:*)", "Bash(pnpm run t:*)"]
+  }
+}
