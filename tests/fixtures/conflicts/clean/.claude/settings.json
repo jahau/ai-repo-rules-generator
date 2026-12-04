@@ -1,0 +1,6 @@
+{
+  "permissions": {
+    "allow": ["Bash(pnpm run test)", "Bash(pnpm run lint)"],
+    "deny": ["Bash(rm -rf:*)", "Read(./.env)"]
+  }
+}

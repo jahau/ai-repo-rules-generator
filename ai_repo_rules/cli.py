@@ -8,6 +8,9 @@ import sys
 from pathlib import Path
 
 from . import __version__
+from .conflicts import check, has_confirmed
+from .conflicts import to_json as conflicts_json
+from .conflicts import to_text as conflicts_text
 from .detection import scan
 from .explain import explain, to_json, to_text
 from .generation import Conflict, plan, write_changes
@@ -32,10 +35,15 @@ def _emit(text: str) -> int:
     return 0
 
 
+CONFLICTS_FOUND = 5
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("project", nargs="?", default=".", type=Path)
-    parser.add_argument("--agent", choices=[*OUTPUTS, "all"], default="codex")
+    parser.add_argument(
+        "--agent", choices=[*OUTPUTS, "all"], help="instruction file to generate (default: codex)"
+    )
     parser.add_argument("--dry-run", action="store_true", help="preview actions without writing")
     parser.add_argument("--diff", action="store_true", help="show unified diffs without writing")
     parser.add_argument(
@@ -57,12 +65,33 @@ def main(argv: list[str] | None = None) -> int:
         choices=["text", "json"],
         help="explanation output format (default: text); requires --explain",
     )
+    parser.add_argument(
+        "--check-conflicts",
+        action="store_true",
+        help="read-only check for conflicting rules in AGENTS.md, CLAUDE.md, "
+        ".github/copilot-instructions.md and .claude/settings*.json; never executes anything",
+    )
+    parser.add_argument(
+        "--conflicts-format",
+        choices=["text", "json"],
+        help="conflict report format (default: text); requires --check-conflicts",
+    )
     parser.add_argument("--version", action="version", version=__version__)
     args = parser.parse_args(argv)
     if args.explain_format and not args.explain:
         parser.error("--explain-format requires --explain")
     if args.explain and (args.dry_run or args.diff or args.update or args.force):
         parser.error("--explain cannot be combined with --dry-run, --diff, --update or --force")
+    if args.conflicts_format and not args.check_conflicts:
+        parser.error("--conflicts-format requires --check-conflicts")
+    if args.check_conflicts and (
+        args.dry_run or args.diff or args.update or args.force or args.explain or args.agent
+    ):
+        parser.error(
+            "--check-conflicts checks every supported file and cannot be combined with "
+            "--agent, --dry-run, --diff, --update, --force or --explain"
+        )
+    agent_choice = args.agent or "codex"
     root = args.project.resolve()
     if not root.is_dir():
         print("Error: project directory not found.", file=sys.stderr)
@@ -73,7 +102,17 @@ def main(argv: list[str] | None = None) -> int:
         result = scan(root)
         for warning in result.warnings:
             print(f"Warning: {warning}", file=sys.stderr)
-        agents = list(OUTPUTS) if args.agent == "all" else [args.agent]
+        if args.check_conflicts:
+            report = check(root, result)
+            text = (
+                conflicts_json(report)
+                if args.conflicts_format == "json"
+                else conflicts_text(report)
+            )
+            if _emit(text):
+                return 1
+            return CONFLICTS_FOUND if has_confirmed(report) else 0
+        agents = list(OUTPUTS) if agent_choice == "all" else [agent_choice]
         if args.explain:
             data = explain(result, agents)
             return _emit(to_json(data) if args.explain_format == "json" else to_text(data))

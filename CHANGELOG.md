@@ -1,5 +1,25 @@
 # Changelog
 
+## Unreleased
+
+- Add read-only `--check-conflicts` (with `--conflicts-format text|json`). It checks
+  `AGENTS.md`, `CLAUDE.md`, `.github/copilot-instructions.md` and Claude Code project settings
+  (`.claude/settings.json`, `.claude/settings.local.json`) for contradicting rules. Each finding
+  gives the source file, the line and an explanation.
+  - Confirmed structured conflicts: permission rules listed in more than one of
+    allow/ask/deny, generated check commands blocked by deny rules, duplicate permission rules,
+    settings keys and project scopes, generated sections that disagree with each other or with
+    the repository metadata, and edited or malformed generated sections.
+  - Possible conflicts, reported separately and never as confirmed: simple required/forbidden
+    phrasings about the same code span, forbidden code spans that the generated section lists,
+    allow rules shadowed by broader deny rules, and duplicate heading paths.
+  - Not checked: unsupported syntax such as JSON with comments, wildcard rules other than a
+    trailing `:*`, `@path` imports, non-UTF-8 files, links and oversized files.
+  - Exit code `5` when a confirmed conflict is found. Nothing is executed, followed, written or
+    sent anywhere.
+- Fixture tests for positive and negative cases, unsupported syntax and false-positive guards,
+  plus golden text and JSON reports. Generation behavior and output formats are unchanged.
+
 ## 0.3.0 — 2026-11-20
 
 - Add read-only `--explain` (with `--explain-format text|json`). It shows the safe

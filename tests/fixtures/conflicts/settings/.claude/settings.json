@@ -1,0 +1,15 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(pnpm run lint)",
+      "Bash(npm install)",
+      "Bash(pnpm run lint)",
+      "WebFetch"
+    ],
+    "deny": [
+      "WebFetch",
+      "Bash(pnpm run test:*)",
+      "Bash(npm:*)"
+    ]
+  }
+}
