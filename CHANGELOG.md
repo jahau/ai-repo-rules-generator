@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.4.0 — 2026-12-04
 
 - Add read-only `--check-conflicts` (with `--conflicts-format text|json`). It checks
   `AGENTS.md`, `CLAUDE.md`, `.github/copilot-instructions.md` and Claude Code project settings
