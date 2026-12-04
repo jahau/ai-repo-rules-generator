@@ -1,0 +1,28 @@
+ai-repo-rules conflict check (read-only; nothing was executed or written)
+Files read: .github/copilot-instructions.md, AGENTS.md, CLAUDE.md
+Not present: .claude/settings.json, .claude/settings.local.json
+
+Confirmed structured conflicts: 0
+
+Possible conflicts (Markdown phrasing or overlapping rule patterns; review manually): 4
+  [directive-conflict] `npm` is required in one instruction and forbidden in another. This is a pattern match on simple phrasing; check whether the instructions apply to different situations.
+    AGENTS.md:3  - Always use `npm` for scripts.
+    CLAUDE.md:3  - Never use `npm`.
+  [directive-vs-generated] A manual instruction forbids `pnpm`, but the generated section lists it as a package manager. Check which one is current.
+    .github/copilot-instructions.md:25
+    AGENTS.md:38
+    CLAUDE.md:4  - Avoid `pnpm`.
+    CLAUDE.md:30
+  [directive-vs-generated] A manual instruction forbids `pnpm run test`, but the generated section lists it as a configured check. Check which one is current.
+    .github/copilot-instructions.md:31
+    AGENTS.md:4  - Do not run `pnpm run test` locally; CI runs it.
+    AGENTS.md:44
+    CLAUDE.md:36
+  [duplicate-section] The same heading path appears twice; instructions under the two copies may disagree or one may be outdated.
+    AGENTS.md:6  ## Testing
+    AGENTS.md:10  ## Testing
+
+Not checked: 0
+
+Result: 0 confirmed, 4 possible, 0 not checked.
+Confirmed findings compare structured values only: generated sections and JSON permission rules. Possible findings are pattern matches (a few explicit phrasings in Markdown, or permission rules whose patterns overlap) and are not an understanding of the instructions. No result here shows that instructions are free of contradictions.

@@ -1,0 +1,121 @@
+{
+  "files": {
+    "missing": [],
+    "read": [
+      ".claude/settings.json",
+      ".claude/settings.local.json",
+      ".github/copilot-instructions.md",
+      "AGENTS.md",
+      "CLAUDE.md"
+    ]
+  },
+  "findings": [
+    {
+      "code": "allow-deny-conflict",
+      "kind": "confirmed",
+      "locations": [
+        {
+          "detail": "permissions.allow",
+          "line": 7,
+          "path": ".claude/settings.json"
+        },
+        {
+          "detail": "permissions.deny",
+          "line": 10,
+          "path": ".claude/settings.json"
+        }
+      ],
+      "message": "The rule `WebFetch` is listed in allow and deny; the lists contradict each other.",
+      "subject": "WebFetch"
+    },
+    {
+      "code": "denied-check-command",
+      "kind": "confirmed",
+      "locations": [
+        {
+          "detail": "permissions.deny",
+          "line": 11,
+          "path": ".claude/settings.json"
+        },
+        {
+          "detail": "",
+          "line": 31,
+          "path": ".github/copilot-instructions.md"
+        },
+        {
+          "detail": "",
+          "line": 31,
+          "path": "AGENTS.md"
+        },
+        {
+          "detail": "",
+          "line": 31,
+          "path": "CLAUDE.md"
+        }
+      ],
+      "message": "The generated instructions list `pnpm run test` as a configured check, but the deny rule `Bash(pnpm run test:*)` blocks it.",
+      "subject": "pnpm run test"
+    },
+    {
+      "code": "duplicate-rule-id",
+      "kind": "confirmed",
+      "locations": [
+        {
+          "detail": "permissions.allow",
+          "line": 4,
+          "path": ".claude/settings.json"
+        },
+        {
+          "detail": "permissions.allow",
+          "line": 6,
+          "path": ".claude/settings.json"
+        }
+      ],
+      "message": "The rule `Bash(pnpm run lint)` is listed twice in `permissions.allow`.",
+      "subject": ".claude/settings.json permissions.allow"
+    },
+    {
+      "code": "duplicate-rule-id",
+      "kind": "confirmed",
+      "locations": [
+        {
+          "detail": "",
+          "line": 2,
+          "path": ".claude/settings.local.json"
+        },
+        {
+          "detail": "",
+          "line": 5,
+          "path": ".claude/settings.local.json"
+        }
+      ],
+      "message": "The key `permissions` is defined twice; JSON readers keep only the last value, so the first one is silently ignored.",
+      "subject": ".claude/settings.local.json permissions"
+    },
+    {
+      "code": "shadowed-allow-rule",
+      "kind": "possible",
+      "locations": [
+        {
+          "detail": "permissions.allow",
+          "line": 5,
+          "path": ".claude/settings.json"
+        },
+        {
+          "detail": "permissions.deny",
+          "line": 12,
+          "path": ".claude/settings.json"
+        }
+      ],
+      "message": "The allow rule `Bash(npm install)` is also matched by the deny rule `Bash(npm:*)`. Claude Code documents that deny rules take precedence, so the allow rule may have no effect.",
+      "subject": "Bash(npm install)"
+    }
+  ],
+  "format": "ai-repo-rules-conflicts/1",
+  "limitations": "Confirmed findings compare structured values only: generated sections and JSON permission rules. Possible findings are pattern matches (a few explicit phrasings in Markdown, or permission rules whose patterns overlap) and are not an understanding of the instructions. No result here shows that instructions are free of contradictions.",
+  "summary": {
+    "confirmed": 4,
+    "not-checked": 0,
+    "possible": 1
+  }
+}

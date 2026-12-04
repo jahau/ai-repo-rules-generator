@@ -158,6 +158,56 @@ Explanation limitations:
 - Directory names, dependency keys, and script names can appear in the output;
   values are shown as sanitized code spans in text mode.
 
+## Check for conflicting rules
+
+`--check-conflicts` looks for rules that contradict each other in the instruction files this
+tool writes (`AGENTS.md`, `CLAUDE.md`, `.github/copilot-instructions.md`) and in Claude Code
+project settings (`.claude/settings.json`, `.claude/settings.local.json`). Like `--explain`, it
+is strictly read-only: it reads those files and the usual allowlisted manifests, never executes
+or follows anything it finds, writes nothing and sends nothing anywhere.
+
+```sh
+ai-repo-rules /path/to/project --check-conflicts
+ai-repo-rules /path/to/project --check-conflicts --conflicts-format json
+```
+
+Findings are reported in three groups, each with the source file, the line and an explanation:
+
+| Group | What it means | Checks |
+| --- | --- | --- |
+| Confirmed | A contradiction between structured values. These are facts about the files. | `allow-deny-conflict`: the same permission rule in two of `allow`, `ask` and `deny`. `denied-check-command`: a generated check command blocked by a deny rule (exact `Bash(cmd)`, `Bash(prefix:*)` or `Bash`). `duplicate-rule-id`: a permission rule listed twice, a settings key defined twice, or a project scope listed twice. `inconsistent-generated-values`: generated sections in different files disagree. `stale-generated-values`: a generated section no longer matches the repository metadata. `generated-section-integrity`: an edited or malformed generated section. |
+| Possible | A pattern that may be a contradiction. Review it; the tool does not understand the text. | `directive-conflict`: the same code span is required in one line (`Always use`, `Use`, `Run`, `Prefer`) and forbidden in another (`Never`, `Do not`, `Avoid`, with `use` or `run`). `directive-vs-generated`: a forbidden code span is a generated command or package manager. `shadowed-allow-rule`: an allow rule that a broader deny rule also matches. `duplicate-section`: the same heading path appears twice. |
+| Not checked | Something the check could not read. | JSON with comments, permission lists that are not lists of strings, wildcard rules other than a trailing `:*`, `@path` imports, non-UTF-8 files, links and oversized files. |
+
+Example for a project whose settings deny the generated test command:
+
+```text
+Confirmed structured conflicts: 4
+  [allow-deny-conflict] The rule `WebFetch` is listed in allow and deny; the lists contradict each other.
+    .claude/settings.json:7  permissions.allow
+    .claude/settings.json:10  permissions.deny
+  [denied-check-command] The generated instructions list `pnpm run test` as a configured check, but the deny rule `Bash(pnpm run test:*)` blocks it.
+    .claude/settings.json:11  permissions.deny
+    AGENTS.md:31
+...
+```
+
+Full reports are in [tests/golden](tests/golden) (`*.conflicts.txt` and `*.conflicts.json`).
+
+The check exits with `5` when there is at least one confirmed conflict, and `0` otherwise.
+Possible and not-checked findings never fail it. JSON output
+(`"format": "ai-repo-rules-conflicts/1"`) has sorted keys and ASCII escaping, and output does
+not depend on the checkout location. `--check-conflicts` cannot be combined with `--agent`,
+`--dry-run`, `--diff`, `--update`, `--force` or `--explain`.
+
+To avoid false positives, the Markdown patterns are deliberately narrow:
+- Only lines with exactly one code span are read.
+- Lines with conditions (`if`, `unless`, `when`, `only`, `before`, `after`, `without`, ...) are ignored, and so are questions.
+- Code blocks, HTML comments and the generated section are skipped.
+- Code spans must match exactly, including letter case.
+
+Most real contradictions in prose will not be found, and a reported possible conflict may be intended, for example different rules for different agents. A clean result does not mean the instructions are consistent.
+
 ## Detection support
 
 | Ecosystem | Evidence and scope |
@@ -228,7 +278,8 @@ Full generated samples:
   include fixture projects; review their relevance. Commands are never executed or
   claimed to have passed. This tool does not validate assistant behavior.
 - UTF-8 instruction files are required. Manual instructions can contradict generated
-  guidance; semantic conflict resolution remains a human review task.
+  guidance. `--check-conflicts` finds structured contradictions and a few explicit phrasings;
+  semantic conflict resolution remains a human review task.
 - Failed writes are rolled back, but a crash or power loss during the brief apply
   phase can still leave a subset completed. Avoid concurrent edits during generation: snapshot
   checks detect ordinary changes, but there is no cross-process lock or protection
@@ -239,10 +290,11 @@ Full generated samples:
 | Exit | Meaning | Action |
 | --- | --- | --- |
 | `0` | Generated, unchanged, preview, or explanation completed | Review output; detection warnings may still need attention |
-| `1` | `--explain` output pipe was closed early (for example `\| head`) | Expected when truncating output; rerun without the pipe for the full explanation |
+| `1` | `--explain` or `--check-conflicts` output pipe was closed early (for example `\| head`) | Expected when truncating output; rerun without the pipe for the full explanation |
 | `2` | Invalid arguments or project path | Check `--help` and the directory |
 | `3` | Existing file, edited block, or unsafe destination | Inspect the file; use `--update --diff` or resolve the reported conflict |
 | `4` | Filesystem I/O failure | Check permissions and disk space; completed writes are rolled back; a rollback failure lists files to inspect |
+| `5` | `--check-conflicts` found at least one confirmed conflict | Fix the reported files; possible conflicts alone exit 0 |
 
 Missing commands usually mean evidence is absent or the package manager is
 ambiguous; `--explain` names the cause for each scope. Keep only the intended lockfile/manager declaration and rerun. The tool

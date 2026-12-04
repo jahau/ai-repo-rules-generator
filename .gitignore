@@ -11,3 +11,6 @@ build/
 dist/
 .demo-work/
 .test-tmp*/
+
+# Test fixtures include synthetic Claude Code settings that global ignores often exclude.
+!tests/fixtures/conflicts/**/.claude/settings.local.json

@@ -1,0 +1,114 @@
+{
+  "files": {
+    "missing": [
+      ".claude/settings.json",
+      ".claude/settings.local.json"
+    ],
+    "read": [
+      ".github/copilot-instructions.md",
+      "AGENTS.md",
+      "CLAUDE.md"
+    ]
+  },
+  "findings": [
+    {
+      "code": "directive-conflict",
+      "kind": "possible",
+      "locations": [
+        {
+          "detail": "- Always use `npm` for scripts.",
+          "line": 3,
+          "path": "AGENTS.md"
+        },
+        {
+          "detail": "- Never use `npm`.",
+          "line": 3,
+          "path": "CLAUDE.md"
+        }
+      ],
+      "message": "`npm` is required in one instruction and forbidden in another. This is a pattern match on simple phrasing; check whether the instructions apply to different situations.",
+      "subject": "npm"
+    },
+    {
+      "code": "directive-vs-generated",
+      "kind": "possible",
+      "locations": [
+        {
+          "detail": "",
+          "line": 25,
+          "path": ".github/copilot-instructions.md"
+        },
+        {
+          "detail": "",
+          "line": 38,
+          "path": "AGENTS.md"
+        },
+        {
+          "detail": "- Avoid `pnpm`.",
+          "line": 4,
+          "path": "CLAUDE.md"
+        },
+        {
+          "detail": "",
+          "line": 30,
+          "path": "CLAUDE.md"
+        }
+      ],
+      "message": "A manual instruction forbids `pnpm`, but the generated section lists it as a package manager. Check which one is current.",
+      "subject": "pnpm"
+    },
+    {
+      "code": "directive-vs-generated",
+      "kind": "possible",
+      "locations": [
+        {
+          "detail": "",
+          "line": 31,
+          "path": ".github/copilot-instructions.md"
+        },
+        {
+          "detail": "- Do not run `pnpm run test` locally; CI runs it.",
+          "line": 4,
+          "path": "AGENTS.md"
+        },
+        {
+          "detail": "",
+          "line": 44,
+          "path": "AGENTS.md"
+        },
+        {
+          "detail": "",
+          "line": 36,
+          "path": "CLAUDE.md"
+        }
+      ],
+      "message": "A manual instruction forbids `pnpm run test`, but the generated section lists it as a configured check. Check which one is current.",
+      "subject": "pnpm run test"
+    },
+    {
+      "code": "duplicate-section",
+      "kind": "possible",
+      "locations": [
+        {
+          "detail": "## Testing",
+          "line": 6,
+          "path": "AGENTS.md"
+        },
+        {
+          "detail": "## Testing",
+          "line": 10,
+          "path": "AGENTS.md"
+        }
+      ],
+      "message": "The same heading path appears twice; instructions under the two copies may disagree or one may be outdated.",
+      "subject": "AGENTS.md Team rules > Testing"
+    }
+  ],
+  "format": "ai-repo-rules-conflicts/1",
+  "limitations": "Confirmed findings compare structured values only: generated sections and JSON permission rules. Possible findings are pattern matches (a few explicit phrasings in Markdown, or permission rules whose patterns overlap) and are not an understanding of the instructions. No result here shows that instructions are free of contradictions.",
+  "summary": {
+    "confirmed": 0,
+    "not-checked": 0,
+    "possible": 4
+  }
+}
