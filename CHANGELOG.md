@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+- `--check-conflicts` reports `duplicate-instruction`: a hand-written list item or paragraph
+  repeated word for word in several instruction files, or twice in one section of a file.
+  It is a possible finding and never changes the exit code. The report format is unchanged;
+  the closing limitations sentence now mentions repetitions.
+
 ## 0.4.0 — 2026-12-04
 
 - Add read-only `--check-conflicts` (with `--conflicts-format text|json`). It checks

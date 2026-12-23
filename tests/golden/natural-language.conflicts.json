@@ -105,7 +105,7 @@
     }
   ],
   "format": "ai-repo-rules-conflicts/1",
-  "limitations": "Confirmed findings compare structured values only: generated sections and JSON permission rules. Possible findings are pattern matches (a few explicit phrasings in Markdown, or permission rules whose patterns overlap) and are not an understanding of the instructions. No result here shows that instructions are free of contradictions.",
+  "limitations": "Confirmed findings compare structured values only: generated sections and JSON permission rules. Possible findings are pattern matches (a few explicit phrasings or word-for-word repetitions in Markdown, or permission rules whose patterns overlap) and are not an understanding of the instructions. No result here shows that instructions are free of contradictions.",
   "summary": {
     "confirmed": 0,
     "not-checked": 0,
