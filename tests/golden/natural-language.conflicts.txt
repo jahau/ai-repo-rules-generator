@@ -25,4 +25,4 @@ Possible conflicts (Markdown phrasing or overlapping rule patterns; review manua
 Not checked: 0
 
 Result: 0 confirmed, 4 possible, 0 not checked.
-Confirmed findings compare structured values only: generated sections and JSON permission rules. Possible findings are pattern matches (a few explicit phrasings in Markdown, or permission rules whose patterns overlap) and are not an understanding of the instructions. No result here shows that instructions are free of contradictions.
+Confirmed findings compare structured values only: generated sections and JSON permission rules. Possible findings are pattern matches (a few explicit phrasings or word-for-word repetitions in Markdown, or permission rules whose patterns overlap) and are not an understanding of the instructions. No result here shows that instructions are free of contradictions.

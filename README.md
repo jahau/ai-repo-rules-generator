@@ -176,7 +176,7 @@ Findings are reported in three groups, each with the source file, the line and a
 | Group | What it means | Checks |
 | --- | --- | --- |
 | Confirmed | A contradiction between structured values. These are facts about the files. | `allow-deny-conflict`: the same permission rule in two of `allow`, `ask` and `deny`. `denied-check-command`: a generated check command blocked by a deny rule (exact `Bash(cmd)`, `Bash(prefix:*)` or `Bash`). `duplicate-rule-id`: a permission rule listed twice, a settings key defined twice, or a project scope listed twice. `inconsistent-generated-values`: generated sections in different files disagree. `stale-generated-values`: a generated section no longer matches the repository metadata. `generated-section-integrity`: an edited or malformed generated section. |
-| Possible | A pattern that may be a contradiction. Review it; the tool does not understand the text. | `directive-conflict`: the same code span is required in one line (`Always use`, `Use`, `Run`, `Prefer`) and forbidden in another (`Never`, `Do not`, `Avoid`, with `use` or `run`). `directive-vs-generated`: a forbidden code span is a generated command or package manager. `shadowed-allow-rule`: an allow rule that a broader deny rule also matches. `duplicate-section`: the same heading path appears twice. |
+| Possible | A pattern that may be a contradiction. Review it; the tool does not understand the text. | `directive-conflict`: the same code span is required in one line (`Always use`, `Use`, `Run`, `Prefer`) and forbidden in another (`Never`, `Do not`, `Avoid`, with `use` or `run`). `directive-vs-generated`: a forbidden code span is a generated command or package manager. `shadowed-allow-rule`: an allow rule that a broader deny rule also matches. `duplicate-section`: the same heading path appears twice. `duplicate-instruction`: the same hand-written list item or paragraph appears in several instruction files, or twice in one section of a file. |
 | Not checked | Something the check could not read. | JSON with comments, permission lists that are not lists of strings, wildcard rules other than a trailing `:*`, `@path` imports, non-UTF-8 files, links and oversized files. |
 
 Example for a project whose settings deny the generated test command:
@@ -205,6 +205,19 @@ To avoid false positives, the Markdown patterns are deliberately narrow:
 - Lines with conditions (`if`, `unless`, `when`, `only`, `before`, `after`, `without`, ...) are ignored, and so are questions.
 - Code blocks, HTML comments and the generated section are skipped.
 - Code spans must match exactly, including letter case.
+
+`duplicate-instruction` compares whole list items and paragraphs word for word. It ignores
+letter case outside code spans, line wrapping, bold markers, Unicode composition and final
+punctuation. Text shorter than three words, questions, lines ending in a colon, tables and
+generated sections are skipped. Reworded duplicates are not found. Repeating a rule can be
+intended, because agents read different files, so duplicates never fail the check:
+
+```text
+  [duplicate-instruction] The same instruction is written by hand in .github/copilot-instructions.md, AGENTS.md, CLAUDE.md. This can be intended, because agents read different files, but the copies have to be changed together.
+    .github/copilot-instructions.md:3  Säilytä ääkköset käännöksissä.
+    AGENTS.md:6  Säilytä ääkköset käännöksissä.
+    CLAUDE.md:6  Säilytä ääkköset käännöksissä.
+```
 
 Most real contradictions in prose will not be found, and a reported possible conflict may be intended, for example different rules for different agents. A clean result does not mean the instructions are consistent.
 
