@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.5.0 — 2026-12-25
 
 - `--check-conflicts` reports `duplicate-instruction`: a hand-written list item or paragraph
   repeated word for word in several instruction files, or twice in one section of a file.
