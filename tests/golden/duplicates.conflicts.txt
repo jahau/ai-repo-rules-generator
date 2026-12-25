@@ -1,0 +1,25 @@
+ai-repo-rules conflict check (read-only; nothing was executed or written)
+Files read: .github/copilot-instructions.md, AGENTS.md, CLAUDE.md
+Not present: .claude/settings.json, .claude/settings.local.json
+
+Confirmed structured conflicts: 0
+
+Possible conflicts (Markdown phrasing or overlapping rule patterns; review manually): 4
+  [duplicate-instruction] The same instruction appears more than once in the same section. Keep one copy.
+    AGENTS.md:5  Ask before adding a dependency.
+    AGENTS.md:7  **Ask** before adding a dependency
+  [duplicate-instruction] The same instruction is written by hand in AGENTS.md, CLAUDE.md. This can be intended, because agents read different files, but the copies have to be changed together.
+    AGENTS.md:9  Keep pull requests small and describe how they were tested.
+    CLAUDE.md:3  Keep pull requests small and describe how they were tested.
+  [duplicate-instruction] The same instruction is written by hand in AGENTS.md, CLAUDE.md. This can be intended, because agents read different files, but the copies have to be changed together.
+    AGENTS.md:3  Never commit secrets to the repository.
+    CLAUDE.md:5  never commit secrets to the repository
+  [duplicate-instruction] The same instruction is written by hand in .github/copilot-instructions.md, AGENTS.md, CLAUDE.md. This can be intended, because agents read different files, but the copies have to be changed together.
+    .github/copilot-instructions.md:3  Säilytä ääkköset käännöksissä.
+    AGENTS.md:6  Säilytä ääkköset käännöksissä.
+    CLAUDE.md:6  Säilytä ääkköset käännöksissä.
+
+Not checked: 0
+
+Result: 0 confirmed, 4 possible, 0 not checked.
+Confirmed findings compare structured values only: generated sections and JSON permission rules. Possible findings are pattern matches (a few explicit phrasings or word-for-word repetitions in Markdown, or permission rules whose patterns overlap) and are not an understanding of the instructions. No result here shows that instructions are free of contradictions.

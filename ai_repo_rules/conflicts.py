@@ -10,7 +10,8 @@ Findings come in three kinds, reported separately:
 ``confirmed``    a contradiction between structured values: generated sections, or
                  permission rules in JSON settings. These are facts about the files.
 ``possible``     a pattern in hand-written Markdown that may be a contradiction. Only a
-                 few explicit phrasings are recognised; the text is not understood.
+                 few explicit phrasings and word-for-word repetitions are recognised; the
+                 text is not understood.
 ``not-checked``  something that could not be checked (unsupported syntax, unreadable
                  files), so that silence is never mistaken for a clean result.
 """
@@ -19,6 +20,8 @@ from __future__ import annotations
 
 import json
 import re
+import unicodedata
+from collections.abc import Iterator
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
@@ -39,6 +42,7 @@ PERMISSION_LISTS = ("allow", "ask", "deny")
 COMMANDS_FIELD = "Check commands"
 MAX_EXCERPT = 100
 MAX_DETAILS = 8
+MIN_DUPLICATE_WORDS = 3  # shorter blocks ("See below.") repeat without being instructions
 
 # Built from the rendering helpers so the parser follows the generated format exactly.
 _SCOPE_RE = re.compile(re.escape(header_line(Project(path="SCOPEX"))).replace("SCOPEX", "([^`]*)"))
@@ -65,6 +69,7 @@ _CONDITION_RE = re.compile(
     re.IGNORECASE,
 )
 _NEGATION_RE = re.compile(r"\b(?:not|never|don't|avoid|no)\b", re.IGNORECASE)
+_ITEM_RE = re.compile(r"^\s*(?:[-*+]|\d+[.)])\s+(?:\[[ xX]\]\s+)?")
 _TOKEN_RE = re.compile(r'"(?:[^"\\]|\\.)*"|[{}\[\]:,]|[^\s{}\[\]:,"]+|\s+')
 
 
@@ -129,6 +134,13 @@ class _Report:
 class _Directive:
     allow: bool
     span: str
+    location: Location
+
+
+@dataclass(frozen=True)
+class _Instruction:
+    key: str  # normalised text, compared exactly
+    section: tuple[str, ...]
     location: Location
 
 
@@ -609,28 +621,34 @@ def _excerpt(line: str) -> str:
     return text if len(text) <= MAX_EXCERPT else text[: MAX_EXCERPT - 3] + "..."
 
 
-def _manual_directives(
-    relative: str, lines: list[tuple[int, str]], report: _Report
-) -> list[_Directive]:
-    directives: list[_Directive] = []
-    headings: dict[tuple[str, ...], int] = {}
-    stack: list[tuple[int, str]] = []
+def _visible(lines: list[tuple[int, str]]) -> Iterator[tuple[int, str]]:
+    """Yield the lines, blanking out fenced code blocks and multi-line HTML comments."""
     fence: str | None = None
     in_comment = False
     for number, line in lines:
         if fence is not None:
             if line.strip().startswith(fence):
                 fence = None
-            continue
-        if m := _FENCE_RE.match(line):
+            line = ""
+        elif m := _FENCE_RE.match(line):
             fence = m.group(1)
-            continue
-        if in_comment:
+            line = ""
+        elif in_comment:
             in_comment = "-->" not in line
-            continue
-        if "<!--" in line and "-->" not in line.split("<!--", 1)[1]:
+            line = ""
+        elif "<!--" in line and "-->" not in line.split("<!--", 1)[1]:
             in_comment = True
-            continue
+            line = ""
+        yield number, line
+
+
+def _manual_directives(
+    relative: str, lines: list[tuple[int, str]], report: _Report
+) -> list[_Directive]:
+    directives: list[_Directive] = []
+    headings: dict[tuple[str, ...], int] = {}
+    stack: list[tuple[int, str]] = []
+    for number, line in _visible(lines):
         if m := _HEADING_RE.match(line):
             level, title = len(m.group(1)), m.group(2)
             stack = [(lv, t) for lv, t in stack if lv < level] + [(level, title)]
@@ -667,6 +685,80 @@ def _manual_directives(
         elif (m := _ALLOW_RE.match(line)) and not _NEGATION_RE.search(line):
             directives.append(_Directive(True, m.group(1).strip(), location))
     return directives
+
+
+def _normalise(text: str) -> str:
+    """Fold differences that do not change an instruction; code spans keep their case."""
+    parts = re.split(r"(`[^`]*`)", " ".join(unicodedata.normalize("NFC", text).split()))
+    folded = "".join(p if p.startswith("`") else p.casefold() for p in parts)
+    return folded.replace("**", "").replace("__", "").rstrip(" .;,!")
+
+
+def _manual_instructions(relative: str, lines: list[tuple[int, str]]) -> list[_Instruction]:
+    """Split hand-written Markdown into list items and paragraphs."""
+    result: list[_Instruction] = []
+    stack: list[tuple[int, str]] = []
+    block: list[str] = []
+    start = previous = 0
+
+    def flush() -> None:
+        key = _normalise(" ".join(block))
+        if len(key.split()) >= MIN_DUPLICATE_WORDS and not key.endswith(("?", ":")):
+            section = tuple(title for _, title in stack)
+            location = Location(relative, start, _excerpt(" ".join(block)))
+            result.append(_Instruction(key, section, location))
+        block.clear()
+
+    for number, line in _visible(lines):
+        item = _ITEM_RE.match(line)
+        heading = _HEADING_RE.match(line)
+        ignored = not line.strip() or line.lstrip().startswith(("|", "<!--"))
+        if block and (item or heading or ignored or number != previous + 1):
+            flush()
+        previous = number
+        if heading:
+            level, title = len(heading.group(1)), heading.group(2)
+            stack = [(lv, t) for lv, t in stack if lv < level] + [(level, title)]
+        elif not ignored:
+            if not block:
+                start = number
+            block.append(line[item.end() :] if item else line.strip())
+    if block:
+        flush()
+    return result
+
+
+def _check_duplicates(instructions: list[_Instruction], report: _Report) -> None:
+    """Report instructions repeated in several files, or within one section of a file."""
+    by_key: dict[str, list[_Instruction]] = {}
+    for instruction in instructions:
+        by_key.setdefault(instruction.key, []).append(instruction)
+    for _, group in sorted(by_key.items()):
+        paths = sorted({i.location.path for i in group})
+        if len(paths) > 1:
+            report.add(
+                POSSIBLE,
+                "duplicate-instruction",
+                group[0].location.detail,
+                f"The same instruction is written by hand in {', '.join(paths)}. This can be "
+                "intended, because agents read different files, but the copies have to be "
+                "changed together.",
+                *[i.location for i in group],
+            )
+            continue
+        # Within one file the same words under different headings can have different scopes.
+        by_section: dict[tuple[str, ...], list[Location]] = {}
+        for i in group:
+            by_section.setdefault(i.section, []).append(i.location)
+        for _, locations in sorted(by_section.items()):
+            if len(locations) > 1:
+                report.add(
+                    POSSIBLE,
+                    "duplicate-instruction",
+                    locations[0].detail,
+                    "The same instruction appears more than once in the same section. Keep one copy.",
+                    *locations,
+                )
 
 
 def _check_directives(
@@ -713,6 +805,7 @@ def check(root: Path, scan: Scan) -> dict[str, Any]:
     report = _Report()
     sections: dict[str, _Section] = {}
     directives: list[_Directive] = []
+    instructions: list[_Instruction] = []
     for relative in INSTRUCTION_FILES:
         text = _read(root, relative, report)
         if text is None:
@@ -722,6 +815,7 @@ def check(root: Path, scan: Scan) -> dict[str, Any]:
             sections[relative] = section
             _compare_with_scan(relative, section, scan, report)
         directives += _manual_directives(relative, manual, report)
+        instructions += _manual_instructions(relative, manual)
     _compare_sections(sections, report)
 
     commands: dict[str, list[Location]] = {}
@@ -743,6 +837,7 @@ def check(root: Path, scan: Scan) -> dict[str, Any]:
             rules += _settings_rules(relative, text, report)
     _check_rules(rules, commands, report)
     _check_directives(directives, commands, managers, report)
+    _check_duplicates(instructions, report)
 
     findings = sorted(set(report.findings), key=Finding.sort_key)
     return {
@@ -756,8 +851,9 @@ def check(root: Path, scan: Scan) -> dict[str, Any]:
 
 LIMITATIONS = (
     "Confirmed findings compare structured values only: generated sections and JSON permission "
-    "rules. Possible findings are pattern matches (a few explicit phrasings in Markdown, or "
-    "permission rules whose patterns overlap) and are not an understanding of the instructions. "
+    "rules. Possible findings are pattern matches (a few explicit phrasings or word-for-word "
+    "repetitions in Markdown, or permission rules whose patterns overlap) and are not an "
+    "understanding of the instructions. "
     "No result here shows that instructions are free of contradictions."
 )
 

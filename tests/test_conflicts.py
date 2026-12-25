@@ -188,6 +188,68 @@ def test_natural_language_ambiguities_are_never_confirmed(capsys, tmp_path):
     ]
 
 
+def duplicates(data: dict) -> list[list[tuple[str, int]]]:
+    return [
+        [(loc["path"], loc["line"]) for loc in f["locations"]]
+        for f in data["findings"]
+        if f["code"] == "duplicate-instruction"
+    ]
+
+
+def test_duplicate_instructions_across_and_within_files(capsys, tmp_path):
+    project = prepare(tmp_path, "duplicates", generate=False)
+    code, data = run(capsys, project)
+    assert code == 0  # duplicates never fail the check
+    assert found(data, "confirmed") == []
+    assert duplicates(data) == [
+        [("AGENTS.md", 5), ("AGENTS.md", 7)],
+        [("AGENTS.md", 9), ("CLAUDE.md", 3)],
+        [("AGENTS.md", 3), ("CLAUDE.md", 5)],
+        [(".github/copilot-instructions.md", 3), ("AGENTS.md", 6), ("CLAUDE.md", 6)],
+    ]
+
+
+def test_duplicate_instructions_survive_generation(capsys, tmp_path):
+    # The generated sections are identical by design and must not be reported.
+    _, data = run(capsys, prepare(tmp_path, "duplicates"))
+    assert len(duplicates(data)) == 4
+    assert data["summary"]["confirmed"] == 0
+
+
+@pytest.mark.parametrize(
+    ("agents", "claude"),
+    [
+        ("- Use `Make test` here.", "- Use `make test` here."),  # code is case-sensitive
+        ("- Keep functions small.", "- Keep functions very small."),
+        ("- See below.", "- See below."),  # too short
+        ("Run these commands:", "Run these commands:"),  # introduces something else
+        ("```\nnpm run some script\n```", "```\nnpm run some script\n```"),
+        ("<!--\nkeep functions small\n-->", "<!--\nkeep functions small\n-->"),
+        ("| a | b | c |", "| a | b | c |"),
+    ],
+)
+def test_not_a_duplicate_instruction(capsys, tmp_path, agents, claude):
+    (tmp_path / "AGENTS.md").write_text(agents + "\n", encoding="utf-8")
+    (tmp_path / "CLAUDE.md").write_text(claude + "\n", encoding="utf-8")
+    _, data = run(capsys, tmp_path)
+    assert duplicates(data) == []
+
+
+def test_text_around_a_generated_section_is_not_joined(capsys, tmp_path):
+    project = prepare(tmp_path, "clean")
+    path = project / "CLAUDE.md"
+    text = path.read_text(encoding="utf-8")
+    start, end = text.index("<!-- ai-repo-rules"), text.rindex("-->") + 3
+    path.write_text("Keep functions\n" + text[start:end] + "\nsmall and tested\n", encoding="utf-8")
+    agents = project / "AGENTS.md"
+    agents.write_text(
+        "Keep functions small and tested\n\n" + agents.read_text(encoding="utf-8"),
+        encoding="utf-8",
+    )
+    _, data = run(capsys, project)
+    assert duplicates(data) == []
+
+
 # --------------------------------------------------------------------------- unsupported syntax
 
 
@@ -263,7 +325,7 @@ def test_output_is_deterministic_and_location_independent(capsys, tmp_path):
     assert str(tmp_path) not in outputs[0] and str(tmp_path) not in outputs[1]
 
 
-@pytest.mark.parametrize("name", ["settings", "natural-language"])
+@pytest.mark.parametrize("name", ["settings", "natural-language", "duplicates"])
 @pytest.mark.parametrize("fmt", ["text", "json"])
 def test_golden_reports(capsys, tmp_path, name, fmt):
     project = prepare(tmp_path, name)
