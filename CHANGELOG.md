@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.6.0 — 2026-12-30
 
 - `--check-conflicts` validates a documented subset of `@path` references in `AGENTS.md` and
   `CLAUDE.md`, and in the Markdown files they lead to. The report gives the source file, line and
