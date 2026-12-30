@@ -1,0 +1,56 @@
+ai-repo-rules conflict check (read-only; nothing was executed or written)
+Files read: .github/copilot-instructions.md, AGENTS.md, CLAUDE.md
+Not present: .claude/settings.json, .claude/settings.local.json
+
+Confirmed structured conflicts: 0
+
+Possible conflicts (Markdown phrasing or overlapping rule patterns; review manually): 3
+  [missing-reference] `@docs/architecture.md` looks like an import, but `docs/architecture.md` does not exist.
+    AGENTS.md:3  - Architecture: @docs/architecture.md
+  [missing-reference] `@guides/removed.md` looks like an import, but `docs/guides/removed.md` does not exist.
+    docs/testing.md:3  Naming is described in @guides/naming.md and @guides/removed.md.
+  [reference-cycle] These references lead back to the file they started from: `docs/guides/naming.md` -> `docs/testing.md` -> `docs/guides/naming.md`.
+    docs/guides/naming.md:3  Back to @../testing.md
+    docs/testing.md:3  Naming is described in @guides/naming.md and @guides/removed.md.
+
+Not checked: 11
+  [unsupported-syntax] `@docs/testing.md` looks like an import, but `@path` references have no documented meaning in this file. It was not checked.
+    .github/copilot-instructions.md:3  See @docs/testing.md.
+  [unsupported-syntax] `@docs/architecture.md` looks like an import, but the instructions in imported files are not checked for conflicts.
+    AGENTS.md:3  - Architecture: @docs/architecture.md
+  [unsupported-syntax] `@../shared/rules.md` looks like an import, but it points outside the repository. It was not checked.
+    CLAUDE.md:9  - Shared rules: @../shared/rules.md
+  [unsupported-syntax] `@docs/käyttöohje.md` looks like an import, but the instructions in imported files are not checked for conflicts.
+    CLAUDE.md:6  - Naming: @docs/käyttöohje.md
+  [unsupported-syntax] `@docs/release\ steps.md` looks like an import, but the instructions in imported files are not checked for conflicts.
+    CLAUDE.md:7  - Release steps: @docs/release\ steps.md.
+  [unsupported-syntax] `@docs/testing.md` looks like an import, but the instructions in imported files are not checked for conflicts.
+    CLAUDE.md:5  - Testing: @docs/testing.md
+  [unsupported-syntax] `@types/node` looks like an import, but nothing exists at that path and it has no file extension, so it may be a package or team name. It was not checked.
+    CLAUDE.md:10  - Types come from @types/node.
+  [unsupported-syntax] `@~/.claude/notes.md` looks like an import, but home-directory paths are outside the repository. It was not checked.
+    CLAUDE.md:8  - Personal notes: @~/.claude/notes.md
+  [unsupported-syntax] `@../testing.md` looks like an import, but the instructions in imported files are not checked for conflicts.
+    docs/guides/naming.md:3  Back to @../testing.md
+  [unsupported-syntax] `@guides/naming.md` looks like an import, but the instructions in imported files are not checked for conflicts.
+    docs/testing.md:3  Naming is described in @guides/naming.md and @guides/removed.md.
+  [unsupported-syntax] `@guides/removed.md` looks like an import, but the instructions in imported files are not checked for conflicts.
+    docs/testing.md:3  Naming is described in @guides/naming.md and @guides/removed.md.
+
+References (@path): 12
+  unsupported  .github/copilot-instructions.md:3 -> @docs/testing.md (file)
+  missing      AGENTS.md:3 -> docs/architecture.md
+  existing     CLAUDE.md:3 -> AGENTS.md
+  existing     CLAUDE.md:5 -> docs/testing.md
+  existing     CLAUDE.md:6 -> docs/käyttöohje.md
+  existing     CLAUDE.md:7 -> docs/release steps.md
+  unsupported  CLAUDE.md:8 -> @~/.claude/notes.md (home)
+  unsupported  CLAUDE.md:9 -> @../shared/rules.md (outside)
+  unsupported  CLAUDE.md:10 -> types/node (ambiguous)
+  existing     docs/guides/naming.md:3 -> docs/testing.md
+  existing     docs/testing.md:3 -> docs/guides/naming.md
+  missing      docs/testing.md:3 -> docs/guides/removed.md
+  Files opened to look for further references: docs/guides/naming.md, docs/käyttöohje.md, docs/release steps.md, docs/testing.md
+
+Result: 0 confirmed, 3 possible, 11 not checked.
+Confirmed findings compare structured values only: generated sections and JSON permission rules. Possible findings are pattern matches (a few explicit phrasings or word-for-word repetitions in Markdown, or permission rules whose patterns overlap) and are not an understanding of the instructions. No result here shows that instructions are free of contradictions.
