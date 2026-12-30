@@ -1,5 +1,24 @@
 # Changelog
 
+## Unreleased
+
+- `--check-conflicts` validates a documented subset of `@path` references in `AGENTS.md` and
+  `CLAUDE.md`, and in the Markdown files they lead to. The report gives the source file, line and
+  normalized target of each reference and says whether the target exists, is missing or was not
+  checked, with a reason.
+  - New possible findings: `missing-reference` and `reference-cycle`. References never produce a
+    confirmed finding, so they do not change the exit code.
+  - Targets outside the repository, links, Windows reparse points and unsafe paths are rejected.
+    Only Markdown targets are opened, up to 1 MB each, four references deep and 1,000 references
+    in total.
+  - JSON reports have a new `references` key, and text reports a `References` list, only when a
+    reference was found. Other reports are byte-for-byte unchanged and the format is still
+    `ai-repo-rules-conflicts/1`.
+  - References are still listed as not checked (`unsupported-syntax`), because the instructions in
+    their targets are not compared with other rules. A reference from one checked instruction
+    file to another, such as `@AGENTS.md` in `CLAUDE.md`, is no longer listed there. References
+    in headings and several references on one line are now found.
+
 ## 0.5.0 — 2026-12-25
 
 - `--check-conflicts` reports `duplicate-instruction`: a hand-written list item or paragraph

@@ -164,7 +164,8 @@ Explanation limitations:
 tool writes (`AGENTS.md`, `CLAUDE.md`, `.github/copilot-instructions.md`) and in Claude Code
 project settings (`.claude/settings.json`, `.claude/settings.local.json`). Like `--explain`, it
 is strictly read-only: it reads those files and the usual allowlisted manifests, never executes
-or follows anything it finds, writes nothing and sends nothing anywhere.
+or follows instructions it finds, writes nothing and sends nothing anywhere. It also looks up
+[`@path` references](#check-path-references) and opens the Markdown files they point to.
 
 ```sh
 ai-repo-rules /path/to/project --check-conflicts
@@ -176,8 +177,8 @@ Findings are reported in three groups, each with the source file, the line and a
 | Group | What it means | Checks |
 | --- | --- | --- |
 | Confirmed | A contradiction between structured values. These are facts about the files. | `allow-deny-conflict`: the same permission rule in two of `allow`, `ask` and `deny`. `denied-check-command`: a generated check command blocked by a deny rule (exact `Bash(cmd)`, `Bash(prefix:*)` or `Bash`). `duplicate-rule-id`: a permission rule listed twice, a settings key defined twice, or a project scope listed twice. `inconsistent-generated-values`: generated sections in different files disagree. `stale-generated-values`: a generated section no longer matches the repository metadata. `generated-section-integrity`: an edited or malformed generated section. |
-| Possible | A pattern that may be a contradiction. Review it; the tool does not understand the text. | `directive-conflict`: the same code span is required in one line (`Always use`, `Use`, `Run`, `Prefer`) and forbidden in another (`Never`, `Do not`, `Avoid`, with `use` or `run`). `directive-vs-generated`: a forbidden code span is a generated command or package manager. `shadowed-allow-rule`: an allow rule that a broader deny rule also matches. `duplicate-section`: the same heading path appears twice. `duplicate-instruction`: the same hand-written list item or paragraph appears in several instruction files, or twice in one section of a file. |
-| Not checked | Something the check could not read. | JSON with comments, permission lists that are not lists of strings, wildcard rules other than a trailing `:*`, `@path` imports, non-UTF-8 files, links and oversized files. |
+| Possible | A pattern that may be a contradiction. Review it; the tool does not understand the text. | `directive-conflict`: the same code span is required in one line (`Always use`, `Use`, `Run`, `Prefer`) and forbidden in another (`Never`, `Do not`, `Avoid`, with `use` or `run`). `directive-vs-generated`: a forbidden code span is a generated command or package manager. `shadowed-allow-rule`: an allow rule that a broader deny rule also matches. `duplicate-section`: the same heading path appears twice. `duplicate-instruction`: the same hand-written list item or paragraph appears in several instruction files, or twice in one section of a file. `missing-reference`: an `@path` reference to a file that does not exist. `reference-cycle`: references that lead back to the file they started from. |
+| Not checked | Something the check could not read. | JSON with comments, permission lists that are not lists of strings, wildcard rules other than a trailing `:*`, the instructions in files imported with `@path`, unsupported `@path` syntax, non-UTF-8 files, links and oversized files. |
 
 Example for a project whose settings deny the generated test command:
 
@@ -218,6 +219,62 @@ intended, because agents read different files, so duplicates never fail the chec
     AGENTS.md:6  Säilytä ääkköset käännöksissä.
     CLAUDE.md:6  Säilytä ääkköset käännöksissä.
 ```
+
+### Check `@path` references
+
+Claude Code loads other files into its context with
+[`@path` imports](https://code.claude.com/docs/en/memory). `--check-conflicts` looks up the
+references in `AGENTS.md` and `CLAUDE.md`, and in the Markdown files they lead to, and lists each
+one with its source, line and normalized target:
+
+```text
+References (@path): 12
+  missing      AGENTS.md:3 -> docs/architecture.md
+  existing     CLAUDE.md:5 -> docs/testing.md
+  unsupported  CLAUDE.md:8 -> @~/.claude/notes.md (home)
+...
+```
+
+| Status | Meaning |
+| --- | --- |
+| `existing` | The target is a regular file inside the repository. |
+| `missing` | Nothing exists at that path. Also reported as a possible `missing-reference`. |
+| `unsupported` | The reference was not checked. The reason is given. |
+
+Supported syntax:
+
+- `@` at the start of a line or after a space, followed by a relative path with forward slashes,
+  such as `@docs/testing.md`, `@./notes.md` or `@../README.md`. A name without a slash counts only
+  if it ends in `.md`, so `@README` and `@package.json` are not reported at all.
+- Paths are relative to the file that contains the reference. `..` is allowed only at the start
+  and must stay inside the repository.
+- Names can contain letters and digits of any script, spaces written as `\ `, and `. _ - + @ =`.
+  Punctuation at the end of the reference is ignored.
+- Code spans, code blocks, HTML comments and the generated section are skipped.
+
+Unsupported references are listed with one of these reasons: `home`, `absolute`, `outside` (leaves
+the repository), `segments` (`..` in the middle, or an empty or dot-ended name), `backslash`,
+`quoted`, `characters` (for example `#section` or `*`), `wrapped` (follows punctuation, as in
+`(@docs/a.md)`), `link` (a symbolic link or Windows reparse point), `directory`, `irregular`,
+`unreadable`, `ambiguous` (nothing there and no file extension, as in the package name
+`@types/node`), `depth` and `file` (`@path` has no documented meaning in Copilot instructions).
+
+Limits and limitations:
+
+- Only `.md` targets are opened, and only to find further references. The instructions in them are
+  not compared with other rules. Other targets are only looked up, never read.
+- References are followed four deep, the documented limit of Claude Code. The usual 1 MB file
+  limit applies, and at most 1,000 references are checked.
+- The tool recognizes a pattern, not intent: `@docs/old.md` in "we removed @docs/old.md" is
+  reported as missing. That is why references are never confirmed findings and never change the
+  exit code.
+- Existence is checked on the current machine. Letter case can matter on one system and not on
+  another. Codex and other agents may treat `@path` in `AGENTS.md` as plain text.
+- `CLAUDE.local.md`, `.claude/CLAUDE.md`, `.claude/rules/` and instruction files in subdirectories
+  are not starting points.
+
+In JSON, `references.found` has the same list, and `references.followed` names the files that were
+opened. The key is left out when there are no references.
 
 Most real contradictions in prose will not be found, and a reported possible conflict may be intended, for example different rules for different agents. A clean result does not mean the instructions are consistent.
 

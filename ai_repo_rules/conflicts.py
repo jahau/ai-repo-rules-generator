@@ -11,7 +11,8 @@ Findings come in three kinds, reported separately:
                  permission rules in JSON settings. These are facts about the files.
 ``possible``     a pattern in hand-written Markdown that may be a contradiction. Only a
                  few explicit phrasings and word-for-word repetitions are recognised; the
-                 text is not understood.
+                 text is not understood. References (``@path``) to missing files and
+                 reference cycles belong here too.
 ``not-checked``  something that could not be checked (unsupported syntax, unreadable
                  files), so that silence is never mistaken for a clean result.
 """
@@ -21,14 +22,15 @@ from __future__ import annotations
 import json
 import re
 import unicodedata
-from collections.abc import Iterator
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
 from .detection import MAX_CONFIG_BYTES, is_link
 from .generation import END, PREFIX, START_RE, digest
+from .markdown import visible_lines
 from .models import Project, Scan
+from .references import EXISTING, MAX_REFERENCES, MISSING, UNSUPPORTED, Trace, trace_references
 from .rendering import FIELDS, OUTPUTS, command_line, header_line, render
 
 FORMAT = "ai-repo-rules-conflicts/1"
@@ -51,8 +53,6 @@ _COMMAND_RE = re.compile(
 )
 _CODE_SPAN_RE = re.compile(r"`([^`\n]+)`")
 _HEADING_RE = re.compile(r"^(#{1,6})\s+(.*?)\s*#*\s*$")
-_FENCE_RE = re.compile(r"^\s*(```|~~~)")
-_IMPORT_RE = re.compile(r"(?:^|\s)@(~?[\w.-]*/[\w./-]+|[\w-]+\.md)\b")
 _LEAD = r"^\s*(?:[-*+]\s+|\d+[.)]\s+)?(?:\*\*|__)?"
 _DENY_RE = re.compile(
     _LEAD
@@ -621,34 +621,13 @@ def _excerpt(line: str) -> str:
     return text if len(text) <= MAX_EXCERPT else text[: MAX_EXCERPT - 3] + "..."
 
 
-def _visible(lines: list[tuple[int, str]]) -> Iterator[tuple[int, str]]:
-    """Yield the lines, blanking out fenced code blocks and multi-line HTML comments."""
-    fence: str | None = None
-    in_comment = False
-    for number, line in lines:
-        if fence is not None:
-            if line.strip().startswith(fence):
-                fence = None
-            line = ""
-        elif m := _FENCE_RE.match(line):
-            fence = m.group(1)
-            line = ""
-        elif in_comment:
-            in_comment = "-->" not in line
-            line = ""
-        elif "<!--" in line and "-->" not in line.split("<!--", 1)[1]:
-            in_comment = True
-            line = ""
-        yield number, line
-
-
 def _manual_directives(
     relative: str, lines: list[tuple[int, str]], report: _Report
 ) -> list[_Directive]:
     directives: list[_Directive] = []
     headings: dict[tuple[str, ...], int] = {}
     stack: list[tuple[int, str]] = []
-    for number, line in _visible(lines):
+    for number, line in visible_lines(lines):
         if m := _HEADING_RE.match(line):
             level, title = len(m.group(1)), m.group(2)
             stack = [(lv, t) for lv, t in stack if lv < level] + [(level, title)]
@@ -666,14 +645,6 @@ def _manual_directives(
             else:
                 headings[key] = number
             continue
-        if m := _IMPORT_RE.search(_CODE_SPAN_RE.sub("", line)):
-            report.add(
-                NOT_CHECKED,
-                "unsupported-syntax",
-                f"{relative} @{m.group(1)}",
-                f"`@{m.group(1)}` looks like an import; imported files are not followed or checked.",
-                Location(relative, number, _excerpt(line)),
-            )
         spans = _CODE_SPAN_RE.findall(line)
         if len(spans) != 1 or line.count("`") != 2 or line.rstrip().endswith("?"):
             continue
@@ -709,7 +680,7 @@ def _manual_instructions(relative: str, lines: list[tuple[int, str]]) -> list[_I
             result.append(_Instruction(key, section, location))
         block.clear()
 
-    for number, line in _visible(lines):
+    for number, line in visible_lines(lines):
         item = _ITEM_RE.match(line)
         heading = _HEADING_RE.match(line)
         ignored = not line.strip() or line.lstrip().startswith(("|", "<!--"))
@@ -797,6 +768,63 @@ def _check_directives(
                 )
 
 
+# --------------------------------------------------------------------------- references
+
+
+def _check_references(trace: Trace, report: _Report) -> None:
+    """Turn traced ``@path`` references into findings. None of them is ever confirmed."""
+    for ref in trace.references:
+        location = Location(ref.source, ref.line, _excerpt(ref.excerpt))
+        shown = _excerpt(f"@{ref.raw}")
+        if ref.status == UNSUPPORTED:
+            message = f"but {ref.explanation()}. It was not checked."
+        else:
+            message = "but the instructions in imported files are not checked for conflicts."
+        # A reference from one checked instruction file to another leaves nothing unchecked.
+        if ref.status != EXISTING or ref.target not in INSTRUCTION_FILES:
+            report.add(
+                NOT_CHECKED,
+                "unsupported-syntax",
+                f"{ref.source} {shown}",
+                f"`{shown}` looks like an import, {message}",
+                location,
+            )
+        if ref.status == MISSING:
+            report.add(
+                POSSIBLE,
+                "missing-reference",
+                f"{ref.source} {shown}",
+                f"`{shown}` looks like an import, but `{ref.target}` does not exist.",
+                location,
+            )
+    for cycle in trace.cycles:
+        files = [ref.source for ref in cycle]
+        report.add(
+            POSSIBLE,
+            "reference-cycle",
+            " -> ".join([*files, files[0]]),
+            "These references lead back to the file they started from: "
+            + " -> ".join(f"`{path}`" for path in [*files, files[0]])
+            + ".",
+            *[Location(ref.source, ref.line, _excerpt(ref.excerpt)) for ref in cycle],
+        )
+    for path, reason in trace.unreadable.items():
+        report.add(
+            NOT_CHECKED,
+            "unreadable-file",
+            path,
+            f"{reason} References in it were not checked.",
+            Location(path, 0),
+        )
+    if trace.truncated:
+        report.add(
+            NOT_CHECKED,
+            "reference-limit",
+            "references",
+            f"There are more than {MAX_REFERENCES} references; the rest were not checked.",
+        )
+
+
 # --------------------------------------------------------------------------- entry point
 
 
@@ -806,7 +834,9 @@ def check(root: Path, scan: Scan) -> dict[str, Any]:
     sections: dict[str, _Section] = {}
     directives: list[_Directive] = []
     instructions: list[_Instruction] = []
+    manual_lines: dict[str, list[tuple[int, str]] | None] = {}
     for relative in INSTRUCTION_FILES:
+        manual_lines[relative] = None
         text = _read(root, relative, report)
         if text is None:
             continue
@@ -814,6 +844,7 @@ def check(root: Path, scan: Scan) -> dict[str, Any]:
         if section is not None:
             sections[relative] = section
             _compare_with_scan(relative, section, scan, report)
+        manual_lines[relative] = manual
         directives += _manual_directives(relative, manual, report)
         instructions += _manual_instructions(relative, manual)
     _compare_sections(sections, report)
@@ -838,15 +869,24 @@ def check(root: Path, scan: Scan) -> dict[str, Any]:
     _check_rules(rules, commands, report)
     _check_directives(directives, commands, managers, report)
     _check_duplicates(instructions, report)
+    trace = trace_references(root, manual_lines)
+    _check_references(trace, report)
 
     findings = sorted(set(report.findings), key=Finding.sort_key)
-    return {
+    result: dict[str, Any] = {
         "format": FORMAT,
         "files": {"read": sorted(report.read), "missing": sorted(report.missing)},
         "summary": {kind: sum(1 for f in findings if f.kind == kind) for kind in KINDS},
         "findings": [f.to_dict() for f in findings],
         "limitations": LIMITATIONS,
     }
+    # Only present when there is something to list, so other reports stay as they were.
+    if trace.references:
+        result["references"] = {
+            "followed": trace.followed,
+            "found": [ref.to_dict() for ref in trace.references],
+        }
+    return result
 
 
 LIMITATIONS = (
@@ -890,6 +930,18 @@ def to_text(result: dict[str, Any]) -> str:
                 where = f"{loc['path']}:{loc['line']}" if loc["line"] else loc["path"]
                 detail = f"  {_printable(loc['detail'])}" if loc["detail"] else ""
                 lines.append(f"    {_printable(where)}{detail}")
+        lines.append("")
+    if references := result.get("references"):
+        lines.append(f"References (@path): {len(references['found'])}")
+        for ref in references["found"]:
+            target = ref["target"] or ref["reference"]
+            reason = f" ({ref['reason']})" if ref["reason"] else ""
+            where = _printable(f"{ref['source']}:{ref['line']} -> {target}")
+            lines.append(f"  {ref['status']:<11}  {where}{reason}")
+        lines.append(
+            "  Files opened to look for further references: "
+            + (_printable(", ".join(references["followed"])) or "none")
+        )
         lines.append("")
     summary = result["summary"]
     lines.append(

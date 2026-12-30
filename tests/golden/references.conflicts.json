@@ -1,0 +1,315 @@
+{
+  "files": {
+    "missing": [
+      ".claude/settings.json",
+      ".claude/settings.local.json"
+    ],
+    "read": [
+      ".github/copilot-instructions.md",
+      "AGENTS.md",
+      "CLAUDE.md"
+    ]
+  },
+  "findings": [
+    {
+      "code": "missing-reference",
+      "kind": "possible",
+      "locations": [
+        {
+          "detail": "- Architecture: @docs/architecture.md",
+          "line": 3,
+          "path": "AGENTS.md"
+        }
+      ],
+      "message": "`@docs/architecture.md` looks like an import, but `docs/architecture.md` does not exist.",
+      "subject": "AGENTS.md @docs/architecture.md"
+    },
+    {
+      "code": "missing-reference",
+      "kind": "possible",
+      "locations": [
+        {
+          "detail": "Naming is described in @guides/naming.md and @guides/removed.md.",
+          "line": 3,
+          "path": "docs/testing.md"
+        }
+      ],
+      "message": "`@guides/removed.md` looks like an import, but `docs/guides/removed.md` does not exist.",
+      "subject": "docs/testing.md @guides/removed.md"
+    },
+    {
+      "code": "reference-cycle",
+      "kind": "possible",
+      "locations": [
+        {
+          "detail": "Back to @../testing.md",
+          "line": 3,
+          "path": "docs/guides/naming.md"
+        },
+        {
+          "detail": "Naming is described in @guides/naming.md and @guides/removed.md.",
+          "line": 3,
+          "path": "docs/testing.md"
+        }
+      ],
+      "message": "These references lead back to the file they started from: `docs/guides/naming.md` -> `docs/testing.md` -> `docs/guides/naming.md`.",
+      "subject": "docs/guides/naming.md -> docs/testing.md -> docs/guides/naming.md"
+    },
+    {
+      "code": "unsupported-syntax",
+      "kind": "not-checked",
+      "locations": [
+        {
+          "detail": "See @docs/testing.md.",
+          "line": 3,
+          "path": ".github/copilot-instructions.md"
+        }
+      ],
+      "message": "`@docs/testing.md` looks like an import, but `@path` references have no documented meaning in this file. It was not checked.",
+      "subject": ".github/copilot-instructions.md @docs/testing.md"
+    },
+    {
+      "code": "unsupported-syntax",
+      "kind": "not-checked",
+      "locations": [
+        {
+          "detail": "- Architecture: @docs/architecture.md",
+          "line": 3,
+          "path": "AGENTS.md"
+        }
+      ],
+      "message": "`@docs/architecture.md` looks like an import, but the instructions in imported files are not checked for conflicts.",
+      "subject": "AGENTS.md @docs/architecture.md"
+    },
+    {
+      "code": "unsupported-syntax",
+      "kind": "not-checked",
+      "locations": [
+        {
+          "detail": "- Shared rules: @../shared/rules.md",
+          "line": 9,
+          "path": "CLAUDE.md"
+        }
+      ],
+      "message": "`@../shared/rules.md` looks like an import, but it points outside the repository. It was not checked.",
+      "subject": "CLAUDE.md @../shared/rules.md"
+    },
+    {
+      "code": "unsupported-syntax",
+      "kind": "not-checked",
+      "locations": [
+        {
+          "detail": "- Naming: @docs/k\u00e4ytt\u00f6ohje.md",
+          "line": 6,
+          "path": "CLAUDE.md"
+        }
+      ],
+      "message": "`@docs/k\u00e4ytt\u00f6ohje.md` looks like an import, but the instructions in imported files are not checked for conflicts.",
+      "subject": "CLAUDE.md @docs/k\u00e4ytt\u00f6ohje.md"
+    },
+    {
+      "code": "unsupported-syntax",
+      "kind": "not-checked",
+      "locations": [
+        {
+          "detail": "- Release steps: @docs/release\\ steps.md.",
+          "line": 7,
+          "path": "CLAUDE.md"
+        }
+      ],
+      "message": "`@docs/release\\ steps.md` looks like an import, but the instructions in imported files are not checked for conflicts.",
+      "subject": "CLAUDE.md @docs/release\\ steps.md"
+    },
+    {
+      "code": "unsupported-syntax",
+      "kind": "not-checked",
+      "locations": [
+        {
+          "detail": "- Testing: @docs/testing.md",
+          "line": 5,
+          "path": "CLAUDE.md"
+        }
+      ],
+      "message": "`@docs/testing.md` looks like an import, but the instructions in imported files are not checked for conflicts.",
+      "subject": "CLAUDE.md @docs/testing.md"
+    },
+    {
+      "code": "unsupported-syntax",
+      "kind": "not-checked",
+      "locations": [
+        {
+          "detail": "- Types come from @types/node.",
+          "line": 10,
+          "path": "CLAUDE.md"
+        }
+      ],
+      "message": "`@types/node` looks like an import, but nothing exists at that path and it has no file extension, so it may be a package or team name. It was not checked.",
+      "subject": "CLAUDE.md @types/node"
+    },
+    {
+      "code": "unsupported-syntax",
+      "kind": "not-checked",
+      "locations": [
+        {
+          "detail": "- Personal notes: @~/.claude/notes.md",
+          "line": 8,
+          "path": "CLAUDE.md"
+        }
+      ],
+      "message": "`@~/.claude/notes.md` looks like an import, but home-directory paths are outside the repository. It was not checked.",
+      "subject": "CLAUDE.md @~/.claude/notes.md"
+    },
+    {
+      "code": "unsupported-syntax",
+      "kind": "not-checked",
+      "locations": [
+        {
+          "detail": "Back to @../testing.md",
+          "line": 3,
+          "path": "docs/guides/naming.md"
+        }
+      ],
+      "message": "`@../testing.md` looks like an import, but the instructions in imported files are not checked for conflicts.",
+      "subject": "docs/guides/naming.md @../testing.md"
+    },
+    {
+      "code": "unsupported-syntax",
+      "kind": "not-checked",
+      "locations": [
+        {
+          "detail": "Naming is described in @guides/naming.md and @guides/removed.md.",
+          "line": 3,
+          "path": "docs/testing.md"
+        }
+      ],
+      "message": "`@guides/naming.md` looks like an import, but the instructions in imported files are not checked for conflicts.",
+      "subject": "docs/testing.md @guides/naming.md"
+    },
+    {
+      "code": "unsupported-syntax",
+      "kind": "not-checked",
+      "locations": [
+        {
+          "detail": "Naming is described in @guides/naming.md and @guides/removed.md.",
+          "line": 3,
+          "path": "docs/testing.md"
+        }
+      ],
+      "message": "`@guides/removed.md` looks like an import, but the instructions in imported files are not checked for conflicts.",
+      "subject": "docs/testing.md @guides/removed.md"
+    }
+  ],
+  "format": "ai-repo-rules-conflicts/1",
+  "limitations": "Confirmed findings compare structured values only: generated sections and JSON permission rules. Possible findings are pattern matches (a few explicit phrasings or word-for-word repetitions in Markdown, or permission rules whose patterns overlap) and are not an understanding of the instructions. No result here shows that instructions are free of contradictions.",
+  "references": {
+    "followed": [
+      "docs/guides/naming.md",
+      "docs/k\u00e4ytt\u00f6ohje.md",
+      "docs/release steps.md",
+      "docs/testing.md"
+    ],
+    "found": [
+      {
+        "line": 3,
+        "reason": "file",
+        "reference": "@docs/testing.md",
+        "source": ".github/copilot-instructions.md",
+        "status": "unsupported",
+        "target": null
+      },
+      {
+        "line": 3,
+        "reason": null,
+        "reference": "@docs/architecture.md",
+        "source": "AGENTS.md",
+        "status": "missing",
+        "target": "docs/architecture.md"
+      },
+      {
+        "line": 3,
+        "reason": null,
+        "reference": "@AGENTS.md",
+        "source": "CLAUDE.md",
+        "status": "existing",
+        "target": "AGENTS.md"
+      },
+      {
+        "line": 5,
+        "reason": null,
+        "reference": "@docs/testing.md",
+        "source": "CLAUDE.md",
+        "status": "existing",
+        "target": "docs/testing.md"
+      },
+      {
+        "line": 6,
+        "reason": null,
+        "reference": "@docs/k\u00e4ytt\u00f6ohje.md",
+        "source": "CLAUDE.md",
+        "status": "existing",
+        "target": "docs/k\u00e4ytt\u00f6ohje.md"
+      },
+      {
+        "line": 7,
+        "reason": null,
+        "reference": "@docs/release\\ steps.md",
+        "source": "CLAUDE.md",
+        "status": "existing",
+        "target": "docs/release steps.md"
+      },
+      {
+        "line": 8,
+        "reason": "home",
+        "reference": "@~/.claude/notes.md",
+        "source": "CLAUDE.md",
+        "status": "unsupported",
+        "target": null
+      },
+      {
+        "line": 9,
+        "reason": "outside",
+        "reference": "@../shared/rules.md",
+        "source": "CLAUDE.md",
+        "status": "unsupported",
+        "target": null
+      },
+      {
+        "line": 10,
+        "reason": "ambiguous",
+        "reference": "@types/node",
+        "source": "CLAUDE.md",
+        "status": "unsupported",
+        "target": "types/node"
+      },
+      {
+        "line": 3,
+        "reason": null,
+        "reference": "@../testing.md",
+        "source": "docs/guides/naming.md",
+        "status": "existing",
+        "target": "docs/testing.md"
+      },
+      {
+        "line": 3,
+        "reason": null,
+        "reference": "@guides/naming.md",
+        "source": "docs/testing.md",
+        "status": "existing",
+        "target": "docs/guides/naming.md"
+      },
+      {
+        "line": 3,
+        "reason": null,
+        "reference": "@guides/removed.md",
+        "source": "docs/testing.md",
+        "status": "missing",
+        "target": "docs/guides/removed.md"
+      }
+    ]
+  },
+  "summary": {
+    "confirmed": 0,
+    "not-checked": 11,
+    "possible": 3
+  }
+}

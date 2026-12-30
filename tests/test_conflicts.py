@@ -325,7 +325,7 @@ def test_output_is_deterministic_and_location_independent(capsys, tmp_path):
     assert str(tmp_path) not in outputs[0] and str(tmp_path) not in outputs[1]
 
 
-@pytest.mark.parametrize("name", ["settings", "natural-language", "duplicates"])
+@pytest.mark.parametrize("name", ["settings", "natural-language", "duplicates", "references"])
 @pytest.mark.parametrize("fmt", ["text", "json"])
 def test_golden_reports(capsys, tmp_path, name, fmt):
     project = prepare(tmp_path, name)
